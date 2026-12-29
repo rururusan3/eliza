@@ -136,61 +136,71 @@
       border: 1px solid var(--border);
     }
 
+    /* 料理イメージカード（実画像＋プレースホルダー） */
     .dish-image-card {
       margin-top: 8px;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      max-width: 320px;
+      width: 280px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
     .dish-image-card img {
       display: block;
       width: 100%;
-      height: auto;
+      height: 175px;
+      object-fit: cover;
       cursor: pointer;
     }
 
+    .dish-placeholder {
+      width: 100%;
+      height: 175px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    .dish-placeholder .emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    .dish-placeholder .placeholder-title {
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+
+    .dish-placeholder .placeholder-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.75);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
     .dish-image-caption {
-      padding: 6px 10px;
-      font-size: 0.76rem;
+      padding: 8px 12px;
+      font-size: 0.78rem;
       color: var(--text-muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
       background: var(--surface);
+      border-top: 1px solid var(--border);
     }
 
-    .dish-image-caption a {
+    .dish-image-caption span.badge {
       color: var(--sage);
-      text-decoration: none;
       font-weight: bold;
-    }
-
-    .img-gen-btn {
-      margin-top: 6px;
-      background: transparent;
-      border: 1px solid var(--sage);
-      color: var(--sage);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.75rem;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .img-gen-btn:hover {
-      background: var(--sage);
-      color: #fff;
-    }
-
-    .img-loading {
-      margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-style: italic;
+      font-size: 0.72rem;
     }
 
     .quick-chips {
@@ -303,7 +313,7 @@
     <header>
       <div class="header-title">
         <h1>🍳 Kitchen Eliza</h1>
-        <p>お料理の相談に特化したイライザ型対話システム（完成イメージ生成対応）</p>
+        <p>APIキー不要・完全無料のお料理相談イライザ（GitHub Pages対応）</p>
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="about-btn">ELIZAとは？</button>
@@ -314,14 +324,15 @@
     <main id="chat-box"></main>
 
     <div class="quick-chips">
-      <button class="chip">鶏肉とキャベツが余っています</button>
       <button class="chip">カレーが食べたい</button>
+      <button class="chip">鶏肉とキャベツが余っています</button>
+      <button class="chip">パスタを作りたい</button>
       <button class="chip">味付けがしょっぱくなってしまった</button>
       <button class="chip">15分で作れる時短レシピ</button>
     </div>
 
     <div class="input-area">
-      <textarea id="user-input" rows="1" placeholder="例：鶏肉と卵が余っています…（Enterで送信 / Shift+Enterで改行）"></textarea>
+      <textarea id="user-input" rows="1" placeholder="例：カレーが食べたい、鶏肉と卵が余っています…（Enterで送信）"></textarea>
       <button id="send-btn">送信</button>
     </div>
   </div>
@@ -334,7 +345,10 @@
         1966年に開発された初期の対話システム「ELIZA（イライザ）」の仕組みをベースに、お料理の相談に特化させたチャットボットです。
       </p>
       <p>
-        入力された言葉から食材や悩みを検出し、言い換え（リフレクション）や問いかけで会話を広げます。また、料理の話題になったときには「完成イメージを見る」ボタンからイメージ画像を生成できます。
+        外部APIやAPIキーを一切使わず、ブラウザ上のHTML/CSS/JSだけで完結しているため、完全無料でGitHub Pagesなどにそのまま公開できます。
+      </p>
+      <p style="font-size: 0.82rem; color: var(--text-muted);">
+        ※<code>images/</code> フォルダに <code>curry.jpg</code> などの画像を置くと、プレースホルダーの代わりに本物の写真が自動で表示されます。
       </p>
       <div style="text-align: right;">
         <button class="icon-btn" id="close-about-btn">閉じる</button>
@@ -357,28 +371,36 @@
     const userInput = document.getElementById("user-input");
     const sendBtn = document.getElementById("send-btn");
 
-    // 簡易リフレクション（言い換え）
-    const reflections = [
-      [/私の/g, "あなたの"],
-      [/私が/g, "あなたが"],
-      [/私は/g, "あなたは"],
-      [/たいです/g, "たいのですね"],
-      [/余っています/g, "余っているのですね"]
+    // 料理名・キーワード別の画像マッピング
+    // GitHubリポジトリの images/ フォルダに画像を置くと自動で読み込まれます。
+    // 画像がない場合は、下の絵文字と背景色を使ったおしゃれなプレースホルダーが表示されます。
+    const dishCatalog = [
+      { key: /カレー/, name: "カレーライス", emoji: "🍛", bg: "#f4e1c1", src: "./images/curry.jpg" },
+      { key: /パスタ|スパゲッティ/, name: "パスタ", emoji: "🍝", bg: "#f5dcd0", src: "./images/pasta.jpg" },
+      { key: /ラーメン/, name: "ラーメン", emoji: "🍜", bg: "#f2e5d0", src: "./images/ramen.jpg" },
+      { key: /スープ|味噌汁|みそ汁/, name: "温かい汁物", emoji: "🥣", bg: "#e6ebe0", src: "./images/soup.jpg" },
+      { key: /サラダ/, name: "フレッシュサラダ", emoji: "🥗", bg: "#e1eddb", src: "./images/salad.jpg" },
+      { key: /炒飯|チャーハン|オムライス|丼/, name: "ご飯もの・丼", emoji: "🍚", bg: "#f3e8c8", src: "./images/rice_bowl.jpg" },
+      { key: /鶏肉.*キャベツ|キャベツ.*鶏肉/, name: "鶏肉とキャベツの炒め物", emoji: "🍳", bg: "#e8ebd8", src: "./images/chicken_cabbage.jpg" },
+      { key: /鶏肉|チキン|唐揚げ/, name: "鶏肉料理", emoji: "🍗", bg: "#f2dfc4", src: "./images/chicken.jpg" },
+      { key: /豚肉|とんかつ|生姜焼き/, name: "豚肉料理", emoji: "🥩", bg: "#f0d8ce", src: "./images/pork.jpg" },
+      { key: /卵|たまご/, name: "卵料理", emoji: "🥚", bg: "#f8ecc2", src: "./images/egg.jpg" },
+      { key: /時短|簡単|15分|10分/, name: "15分ワンパン料理", emoji: "⏱️", bg: "#e9e3d5", src: "./images/quick_meal.jpg" }
     ];
 
-    function reflect(text) {
-      let result = text;
-      for (const [pattern, replacement] of reflections) {
-        result = result.replace(pattern, replacement);
+    function findDishMeta(text) {
+      for (const item of dishCatalog) {
+        if (item.key.test(text)) {
+          return item;
+        }
       }
-      return result;
+      return null;
     }
 
     // ELIZA風ルール辞書
     const rules = [
       {
         pattern: /(.+)と(.+)が余ってい(る|ます)/,
-        dishHint: (m) => `${m[1]}と${m[2]}を使った家庭料理`,
         replies: [
           (m) => `「${m[1]}」と「${m[2]}」が余っているのですね。炒め物と煮物、今日の気分はどちらに近いですか？`,
           (m) => `${m[1]}と${m[2]}の組み合わせ、いいですね！和風・洋風・中華だとどの味付けが良さそうですか？`
@@ -386,7 +408,6 @@
       },
       {
         pattern: /(.+)が余ってい(る|ます)/,
-        dishHint: (m) => `${m[1]}を使った美味しい家庭料理`,
         replies: [
           (m) => `「${m[1]}」が余っているのですね。他に冷蔵庫にある食材はありますか？`,
           (m) => `${m[1]}を使い切りたいのですね。メインのおかずにしたいですか、それとも副菜や汁物がいいですか？`
@@ -394,15 +415,20 @@
       },
       {
         pattern: /(.+)が食べた(い|いです)/,
-        dishHint: (m) => m[1],
         replies: [
           (m) => `「${m[1]}」が食べたい気分なのですね！お店のような味にしたいですか、それともお家ならではの優しい味にしますか？`,
           (m) => `${m[1]}、いいですね。今すぐ作れそうな材料は揃っていますか？`
         ]
       },
       {
+        pattern: /(.+)を作りた(い|いです)/,
+        replies: [
+          (m) => `「${m[1]}」を作るのですね！今日はどんな具材や味付けにしようか考えていますか？`,
+          (m) => `${m[1]}、美味しそうですね。何か工夫してみたいポイントや悩みはありますか？`
+        ]
+      },
+      {
         pattern: /(しょっぱい|辛い|薄い|失敗|焦げ)/,
-        dishHint: null,
         replies: [
           (m) => `「${m[1]}」くなってしまったのですね。大丈夫、そこからリカバリーできることもありますよ。どんな料理を作っていましたか？`,
           (m) => `味が${m[1]}と感じるのですね。お水や牛乳、はちみつ、あるいは卵を足してまろやかにする手もありますが、試せそうなものはありますか？`
@@ -410,7 +436,6 @@
       },
       {
         pattern: /(時短|簡単|忙しい|15分|10分)/,
-        dishHint: () => "15分で作れる簡単ワンパン家庭料理",
         replies: [
           (m) => `手早く作りたいのですね。フライパン一つで済む炒め物や、丼ものはいかがですか？`,
           (m) => `時間がない時は無理しないのが一番ですね。今すぐ切らずに使える食材は何かありますか？`
@@ -418,7 +443,6 @@
       },
       {
         pattern: /(鶏肉|豚肉|牛肉|ひき肉|卵|キャベツ|にんじん|玉ねぎ|じゃがいも|豆腐)/,
-        dishHint: (m) => `${m[1]}を主役にした温かい家庭料理`,
         replies: [
           (m) => `「${m[1]}」を使うのですね。どんな食感や味付けに仕上げたいイメージがありますか？`,
           (m) => `${m[1]}はアレンジが効いて便利ですよね。最近よく作るお気に入りの調理法はありますか？`
@@ -433,21 +457,59 @@
     ];
 
     function getElizaResponse(input) {
+      let text = defaultReplies[Math.floor(Math.random() * defaultReplies.length)];
       for (const rule of rules) {
         const match = input.match(rule.pattern);
         if (match) {
           const replyFn = rule.replies[Math.floor(Math.random() * rule.replies.length)];
-          return {
-            text: replyFn(match),
-            dishName: rule.dishHint ? rule.dishHint(match) : null
-          };
+          text = replyFn(match);
+          break;
         }
       }
-      const fallback = defaultReplies[Math.floor(Math.random() * defaultReplies.length)];
-      return { text: fallback, dishName: null };
+      const dishMeta = findDishMeta(input);
+      return { text, dishMeta };
     }
 
-    function addMessage(role, text, dishName = null) {
+    function createDishCard(dishMeta) {
+      const card = document.createElement("div");
+      card.className = "dish-image-card";
+
+      const img = document.createElement("img");
+      img.src = dishMeta.src;
+      img.alt = dishMeta.name;
+
+      // 実画像が存在する場合の拡大プレビュー
+      img.addEventListener("click", () => {
+        document.getElementById("modal-img").src = img.src;
+        document.getElementById("img-modal").classList.add("open");
+      });
+
+      // 画像ファイルが見つからない場合は自動でプレースホルダーに切り替え
+      img.addEventListener("error", () => {
+        const placeholder = document.createElement("div");
+        placeholder.className = "dish-placeholder";
+        placeholder.style.backgroundColor = dishMeta.bg;
+        placeholder.innerHTML = `
+          <div class="emoji">${dishMeta.emoji}</div>
+          <div class="placeholder-title">${dishMeta.name}</div>
+          <div class="placeholder-hint">${dishMeta.src} を置くと写真が表示されます</div>
+        `;
+        img.replaceWith(placeholder);
+      });
+
+      const caption = document.createElement("div");
+      caption.className = "dish-image-caption";
+      caption.innerHTML = `
+        <span>${dishMeta.name}</span>
+        <span class="badge">完成イメージ</span>
+      `;
+
+      card.appendChild(img);
+      card.appendChild(caption);
+      return card;
+    }
+
+    function addMessage(role, text, dishMeta = null) {
       const row = document.createElement("div");
       row.className = `message-row ${role}`;
 
@@ -456,66 +518,11 @@
       bubble.textContent = text;
       row.appendChild(bubble);
 
-      if (role === "bot" && dishName) {
-        const btn = document.createElement("button");
-        btn.className = "img-gen-btn";
-        btn.textContent = `📷 「${dishName}」の完成イメージを見る`;
-        btn.addEventListener("click", () => {
-          btn.disabled = true;
-          btn.textContent = "完成イメージを作成中…";
-          generateDishImage(row, dishName, btn);
-        });
-        row.appendChild(btn);
+      if (role === "bot" && dishMeta) {
+        row.appendChild(createDishCard(dishMeta));
       }
 
       chatBox.appendChild(row);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // ※外部APIキー不要でプレビュー動作させるため、ここではSVGの仮イラストではなく
-    // 実際の環境では Gemini API / 画像生成API 等に差し替えて使用できるフックになっています。
-    async function generateDishImage(row, dishName, btn) {
-      // プレースホルダー（SVGデータURIで温かい料理イメージカードを即座に表示）
-      // 実運用でAI画像生成APIを接続する場合は、ここをfetch()呼び出しに置き換えてください。
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
-          <rect width="480" height="320" fill="#efe8da"/>
-          <circle cx="240" cy="155" r="95" fill="#fffdf9" stroke="#d8cbb8" stroke-width="6"/>
-          <circle cx="240" cy="155" r="70" fill="#e6a972"/>
-          <circle cx="215" cy="140" r="18" fill="#6b8068"/>
-          <circle cx="265" cy="145" r="15" fill="#c86d4b"/>
-          <circle cx="240" cy="175" r="16" fill="#f3d27a"/>
-          <text x="240" y="290" font-family="sans-serif" font-size="16" fill="#3e332a" text-anchor="middle">${dishName}</text>
-        </svg>`;
-      const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-
-      const card = document.createElement("div");
-      card.className = "dish-image-card";
-
-      const img = document.createElement("img");
-      img.src = dataUrl;
-      img.alt = dishName;
-      img.addEventListener("click", () => {
-        document.getElementById("modal-img").src = dataUrl;
-        document.getElementById("img-modal").classList.add("open");
-      });
-
-      const caption = document.createElement("div");
-      caption.className = "dish-image-caption";
-      const label = document.createElement("span");
-      label.textContent = dishName;
-      const dl = document.createElement("a");
-      dl.href = dataUrl;
-      dl.download = `${dishName}.svg`;
-      dl.textContent = "保存";
-
-      caption.appendChild(label);
-      caption.appendChild(dl);
-      card.appendChild(img);
-      card.appendChild(caption);
-
-      row.appendChild(card);
-      btn.remove();
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
@@ -529,11 +536,10 @@
 
       setTimeout(() => {
         const res = getElizaResponse(text);
-        addMessage("bot", res.text, res.dishName);
-      }, 450);
+        addMessage("bot", res.text, res.dishMeta);
+      }, 420);
     }
 
-    // イベントリスナー
     sendBtn.addEventListener("click", sendMessage);
 
     userInput.addEventListener("keydown", (e) => {
