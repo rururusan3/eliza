@@ -1,249 +1,577 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>イライザ風対話システム</title>
-<style>
-/* 見た目の設定。色は :root の変数を変えるだけで変わります */
-:root{--bg:#f4f6fb;--panel:#fff;--panel2:#eef1f7;--line:#d6dce8;--text:#1a2030;--muted:#5d6b82;--accent:#2f7fd9}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-header{padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-h1{font-size:17px}
-button{font:inherit;font-size:13px;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
-button.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
-.layout{padding:20px 24px;max-width:720px;margin:0 auto}
-.chat{display:flex;flex-direction:column;height:560px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7f9fc;border-radius:14px 14px 0 0}
-.msg{max-width:84%;padding:8px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
-.msg.bot{align-self:flex-start;background:#fff;border:1px solid var(--line)}
-.msg.me{align-self:flex-end;background:#dbeafe;border:1px solid #b9d4f6}
-.msg .who{display:block;font-size:11px;color:var(--muted)}
-.form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
-.form input{flex:1;font:inherit;font-size:14px;padding:8px 10px;border:2px solid var(--line);border-radius:6px}
-.form input:focus{outline:none;border-color:var(--accent)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitchen Eliza - お料理相談イライザ</title>
+  <style>
+    :root {
+      --bg-cream: #f6f1e7;
+      --surface: #fffdf9;
+      --surface-alt: #efe8da;
+      --text-main: #3e332a;
+      --text-muted: #786a5e;
+      --accent: #c86d4b;
+      --accent-hover: #b25c3c;
+      --sage: #6b8068;
+      --border: #e3d8c6;
+      --shadow: 0 8px 24px rgba(62, 51, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 760px;
+      height: 88vh;
+      max-height: 860px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 16px 20px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-title p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button.icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button.icon-btn:hover {
+      background: var(--bg-cream);
+    }
+
+    #chat-box {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+
+    .message-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message-row.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message-row.user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-row.bot .bubble {
+      background: var(--surface-alt);
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .dish-image-card {
+      margin-top: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      max-width: 320px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .dish-image-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+    }
+
+    .dish-image-caption {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+    }
+
+    .dish-image-caption a {
+      color: var(--sage);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .img-gen-btn {
+      margin-top: 6px;
+      background: transparent;
+      border: 1px solid var(--sage);
+      color: var(--sage);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .img-gen-btn:hover {
+      background: var(--sage);
+      color: #fff;
+    }
+
+    .img-loading {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .quick-chips {
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .chip {
+      background: var(--bg-cream);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: var(--surface-alt);
+    }
+
+    .input-area {
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: var(--surface);
+      color: var(--text-main);
+      max-height: 110px;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    button#send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button#send-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 480px;
+      width: 100%;
+      line-height: 1.6;
+      font-size: 0.9rem;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-content h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+    }
+
+    .modal-preview img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+  </style>
 </head>
 <body>
-<header><h1 id="title">イライザ風対話システム</h1></header>
-<div class="layout">
-  <div class="chat">
-    <div class="log" id="log"></div>
-    <form class="form" id="form">
-      <input id="inp" autocomplete="off">
-      <button class="pri" type="submit">送信</button>
-      <button type="button" id="resetBtn">最初から</button>
-    </form>
+  <div class="app-container">
+    <header>
+      <div class="header-title">
+        <h1>🍳 Kitchen Eliza</h1>
+        <p>お料理の相談に特化したイライザ型対話システム（完成イメージ生成対応）</p>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="about-btn">ELIZAとは？</button>
+        <button class="icon-btn" id="reset-btn">リセット</button>
+      </div>
+    </header>
+
+    <main id="chat-box"></main>
+
+    <div class="quick-chips">
+      <button class="chip">鶏肉とキャベツが余っています</button>
+      <button class="chip">カレーが食べたい</button>
+      <button class="chip">味付けがしょっぱくなってしまった</button>
+      <button class="chip">15分で作れる時短レシピ</button>
+    </div>
+
+    <div class="input-area">
+      <textarea id="user-input" rows="1" placeholder="例：鶏肉と卵が余っています…（Enterで送信 / Shift+Enterで改行）"></textarea>
+      <button id="send-btn">送信</button>
+    </div>
   </div>
-</div>
-<!-- 以下は上から順に：①台本 → ②対話エンジン → ③画面 -->
-<script>
-// ============================================================
-//  台本（ここを書き換えて、自分だけのイライザを作ろう）
-// ============================================================
-//  rules      : 規則のリスト。入力が pattern に当てはまると reply を返す
-//    name     : 規則の名前（自分用のメモ。画面には出ない）
-//    priority : 優先度。複数の規則が当てはまったら、数字が大きいものが勝つ
-//    pattern  : 正規表現。例  /(?:不安|心配)/
-//               丸括弧 ( ) で囲んだ部分は reply の {0} に入る
-//               例  /(.+)が好き/  →  reply 'どうして{0}が好きなんですか？'
-//    reply    : 返事。文字列、または ['返事A', '返事B'] のように並べると順番に使う
-//  fallbacks  : どの規則にも当てはまらないときの返事（順番に使う）
-// ============================================================
 
-const SCRIPT = {
-  title: 'イライザ風対話システム',
-  greeting: 'こんにちは！在校生です。気になることがあれば、何でも話しかけてください。',
-  placeholder: '話しかけてみましょう（例：数学が苦手です）',
+  <!-- 説明モーダル -->
+  <div class="modal-backdrop" id="about-modal">
+    <div class="modal-content">
+      <h2>Kitchen Eliza について</h2>
+      <p>
+        1966年に開発された初期の対話システム「ELIZA（イライザ）」の仕組みをベースに、お料理の相談に特化させたチャットボットです。
+      </p>
+      <p>
+        入力された言葉から食材や悩みを検出し、言い換え（リフレクション）や問いかけで会話を広げます。また、料理の話題になったときには「完成イメージを見る」ボタンからイメージ画像を生成できます。
+      </p>
+      <div style="text-align: right;">
+        <button class="icon-btn" id="close-about-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
 
-  rules: [
-    { name: '気持ち', priority: 8, pattern: /(?:不安|心配|ついていけ|自信がな|やっていけ)/,
-      reply: 'その気持ち、すごくわかります。私も入学前は同じでした。どんなところが一番不安ですか？' },
-    { name: '気持ち', priority: 7, pattern: /(?:迷って|迷う|悩んで|悩む|決められ)/,
-      reply: '迷いますよね。ほかの学科と比べて迷っていますか？それとも、ほかの大学と？' },
-    { name: '気持ち', priority: 6, pattern: /[^、。はがもを]+(?:が|は)(?:好き|得意)/,
-      reply: '好きなことがあるのはいいですね！それはこの学科でも活かせると思いますよ。どんなところが好きですか？' },
-    { name: '気持ち', priority: 6, pattern: /[^、。はがもを]+(?:が|は|も)(?:苦手|嫌い|できない)/,
-      reply: '苦手なんですね。入学してから困らないか、気になっていますか？' },
-    { name: '気持ち', priority: 4, pattern: /[^、。はがもを]+(?:は|って|が)(?:難しい|むずかしい|大変|きつい)/,
-      reply: '正直、最初は大変でした。でも友達と教え合ってなんとかなりましたよ。何か心配なことがありますか？' },
-    { name: '気持ち', priority: 6, pattern: /(?:夢|目標|なりたい)(?:は|が)?(.*)/,
-      reply: 'いいですね！その目標、ぜひ聞かせてください。どうしてそう思うようになったんですか？' },
-    { name: '気持ち', priority: 2, pattern: /(?:私|わたし|僕|ぼく|俺)の(.+)/,
-      reply: 'そうなんですね。そのこと、もう少し教えてもらえますか？' },
-    { name: '学科・勉強', priority: 7, pattern: /(?:未経験|初心者|やったことな|やったことがな|経験がな|触ったことな|触ったことがな)/,
-      reply: '大丈夫です！私の学年も半分くらいは未経験でした。1年生の授業は基礎からなので安心してください。今は何か触っていますか？' },
-    { name: '学科・勉強', priority: 6, pattern: /(?:数学|数Ⅲ|数III|数3|微分|積分|線形代数|統計)/,
-      reply: '数学は正直けっこう使います。でも1年生で高校の復習から入るので、苦手でもなんとかなりましたよ。数学は好きですか？' },
-    { name: '学科・勉強', priority: 6, pattern: /(?:プログラミング|プログラム|コード|Python|パイソン|Java|C言語)/,
-      reply: '1年生ではPythonから始めました。最初は簡単なゲームを作ったりして、けっこう楽しかったです。プログラミングに興味がありますか？' },
-    { name: '学科・勉強', priority: 6, pattern: /(?:AI|人工知能|機械学習|ChatGPT|生成AI|データサイエンス)/,
-      reply: 'AIの授業は3年生から本格的になります。私も今ちょうど機械学習の授業を取っていますよ。AIのどんなところに興味がありますか？' },
-    { name: '学科・勉強', priority: 4, pattern: /(?:授業|講義|カリキュラム|勉強|学べ|学ぶ|習う)/,
-      reply: '1年生は基礎の授業が中心で、2年生から実験や演習が増えます。特に気になる分野はありますか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:好きな|面白い|おもしろい|楽しい)(?:授業|講義|科目)/,
-      reply: '私が一番好きなのは、チームでアプリを作る演習です。自分たちで作ったものが動くとうれしいですよ。どんな授業だったら楽しそうですか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:課題|レポート|宿題|提出)/,
-      reply: '課題は週に2〜3個くらいです。忙しい週もありますが、友達と図書館で一緒にやると乗り切れます。課題の量が気になりますか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:テスト|試験|単位|留年|成績|GPA)/,
-      reply: 'テストは学期末にまとめてある授業が多いです。毎回出席して課題を出していれば、単位はちゃんと取れますよ。テスト勉強は得意な方ですか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:研究室|ゼミ|卒研|卒業研究|卒論|研究)/,
-      reply: '研究室は3年生の後半に決まります。私は今ちょうど、どこにしようか迷っているところです。どんな研究に興味がありますか？' },
-    { name: '学科・勉強', priority: 6, pattern: /(?:パソコン|PC|ノートPC|Mac|マック|Windows)/,
-      reply: '入学時にノートパソコンを用意します。スペックの目安は入学前に案内がありますよ。今、自分のパソコンは持っていますか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:資格|検定|基本情報|ITパスポート)/,
-      reply: '基本情報技術者試験を受ける人が多いです。私は2年生のときに取りました。何か資格を取りたいと思っていますか？' },
-    { name: '学科・勉強', priority: 5, pattern: /(?:違い|違う|比べ|ほかの学科|他の学科|どっちが)/,
-      reply: 'ほかの学科と比べると、この学科はソフトウェアとデータに強いのが特徴だと思います。ほかにどこの学科と迷っていますか？' },
-    { name: '学科・勉強', priority: 7, pattern: /(?:なんで|なぜ|どうして).*(?:選|決め|入っ|来)/,
-      reply: '私は高校のときにゲームを作ってみたくて、プログラミングを本格的に学べるところを探していました。あなたは、どうしてこの学科が気になったんですか？' },
-    { name: '進路', priority: 6, pattern: /(?:就職|就活|仕事|企業|進路|将来|エンジニア)/,
-      reply: '先輩たちは、IT企業のエンジニアや、メーカー、公務員などいろいろな道に進んでいます。将来やってみたい仕事はありますか？' },
-    { name: '進路', priority: 6, pattern: /(?:大学院|院進|修士|進学)/,
-      reply: '研究を続けたい人は大学院に進みます。私の研究室の先輩も何人か進学していますよ。大学院にも興味がありますか？' },
-    { name: '入試・お金', priority: 6, pattern: /(?:入試|受験|推薦|面接|共通テスト|総合型|AO|過去問|倍率)/,
-      reply: '入試の詳しいことは、入試相談ブースで教えてもらえます。私の体験談でよければ話せますよ。どの入試方式を考えていますか？' },
-    { name: '入試・お金', priority: 8, pattern: /(?:学費|授業料|奨学金|お金|費用|入学金)/,
-      reply: 'お金のことは大事なので、正確な情報を入試課のブースで聞いてみてください。奨学金を使っている友達もけっこういますよ。' },
-    { name: '大学生活', priority: 5, pattern: /(?:サークル|部活|クラブ)/,
-      reply: '私はプログラミングサークルとフットサルサークルに入っています。サークルは数がたくさんあって、選ぶのが楽しいですよ。高校では何部ですか？' },
-    { name: '大学生活', priority: 5, pattern: /(?:バイト|アルバイト)/,
-      reply: '私は週2回、塾の講師のバイトをしています。授業との両立はできていますよ。バイトでやってみたい仕事はありますか？' },
-    { name: '大学生活', priority: 5, pattern: /(?:一人暮らし|下宿|寮|通学|実家|電車|通う)/,
-      reply: '私は実家から電車で1時間かけて通っています。一人暮らしの友達も多いですよ。通学か一人暮らしか、どちらを考えていますか？' },
-    { name: '大学生活', priority: 5, pattern: /(?:友達|友人|人間関係|仲間|知り合い)/,
-      reply: '入学してすぐのオリエンテーションや、1年生のグループ演習で自然と友達ができました。人見知りする方ですか？' },
-    { name: '大学生活', priority: 5, pattern: /(?:時間割|一日|1日|何時|朝|空きコマ|全休)/,
-      reply: '私の場合、だいたい9時から授業で、16時ごろに終わる日が多いです。空きコマは図書館で課題をしています。高校とは時間の使い方がだいぶ違いますよ。' },
-    { name: '大学生活', priority: 4, pattern: /(?:学食|食堂|ランチ|キャンパス|施設|図書館|カフェ)/,
-      reply: '学食のおすすめはカレーです！安くて量も多いですよ。今日はもう学食に行ってみましたか？' },
-    { name: '大学生活', priority: 5, pattern: /(?:女子|男子|男女比|女の子|男の子)/,
-      reply: '情報系なので男子の方が多いですが、女子も増えてきていて、私の学年は2割くらいです。そこは気になりますか？' },
-    { name: '大学生活', priority: 3, pattern: /(?:夏休み|春休み|冬休み|休み|長期休暇)/,
-      reply: '夏休みと春休みはそれぞれ2か月くらいあります。私はインターンや旅行に使いました。長い休みがあったら何をしたいですか？' },
-    { name: '大学生活', priority: 3, pattern: /(?:大学生活|大学って|どんな感じ|楽しい|楽しかった)/,
-      reply: '大学生活は楽しいですよ！自分で時間割を組めるので、自由なぶん自分次第なところもあります。大学で一番楽しみにしていることは何ですか？' },
-    { name: '大学生活', priority: 4, pattern: /(?:何年生|学年|どこ出身|出身)/,
-      reply: '私は3年生です。今は研究室選びの時期で、ちょっとそわそわしています。あなたは今、高校何年生ですか？' },
-    { name: '会話', priority: 2, pattern: /(?:こんにちは|こんばんは|はじめまして|おはよう|よろしく)/,
-      reply: 'こんにちは！来てくれてありがとうございます。学科のことと大学生活のこと、どちらから聞きたいですか？' },
-    { name: '会話', priority: 3, pattern: /(?:ありがとう|参考になり|助かり)/,
-      reply: 'どういたしまして！ほかに聞きたいことはありますか？' },
-    { name: '会話', priority: 4, pattern: /(?:さようなら|失礼します|また来ます|バイバイ|では)/,
-      reply: '今日は来てくれてありがとうございました！春にキャンパスで会えるのを楽しみにしています。' },
-    { name: '会話', priority: 1, pattern: /[?？]|(?:ですか|ますか)$/,
-      reply: 'いい質問ですね。もう少し具体的に聞いてもいいですか？' },
-  ],
+  <!-- 画像拡大モーダル -->
+  <div class="modal-backdrop" id="img-modal">
+    <div class="modal-content modal-preview">
+      <img id="modal-img" src="" alt="料理の完成イメージ" />
+      <div style="text-align: right; margin-top: 10px;">
+        <button class="icon-btn" id="close-img-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
 
-  fallbacks: [
-    'なるほど。ほかに、大学生活で気になっていることはありますか？',
-    'たとえば授業、サークル、通学、就職……どのあたりが気になりますか？',
-    'それについては、ブースの先生に聞くと確実かもしれません。ほかに何かありますか？',
-  ],
-};
-</script>
-<script>
-// ============================================================
-//  対話エンジン（画面とは無関係。入力文字列 → 返事 を決めるだけ）
-//  改良のヒント：respond() の中身を変えると、返事の選び方が変わる
-// ============================================================
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const sendBtn = document.getElementById("send-btn");
 
-class Eliza {
-  constructor(script) {
-    this.script = script;
-    this.reset();
-  }
+    // 簡易リフレクション（言い換え）
+    const reflections = [
+      [/私の/g, "あなたの"],
+      [/私が/g, "あなたが"],
+      [/私は/g, "あなたは"],
+      [/たいです/g, "たいのですね"],
+      [/余っています/g, "余っているのですね"]
+    ];
 
-  // 会話を最初の状態に戻す
-  reset() {
-    this.used = new Map();   // 規則ごとに「何回使ったか」（reply が配列のとき順番に使うため）
-    this.fallbackCount = 0;
-  }
+    function reflect(text) {
+      let result = text;
+      for (const [pattern, replacement] of reflections) {
+        result = result.replace(pattern, replacement);
+      }
+      return result;
+    }
 
-  // 入力文に当てはまる規則を探す。当てはまったものを優先度の高い順に返す
-  findMatches(text) {
-    const hits = [];
-    this.script.rules.forEach((rule, order) => {
-      const m = rule.pattern.exec(text);
-      if (m) hits.push({ rule, order, match: m });
+    // ELIZA風ルール辞書
+    const rules = [
+      {
+        pattern: /(.+)と(.+)が余ってい(る|ます)/,
+        dishHint: (m) => `${m[1]}と${m[2]}を使った家庭料理`,
+        replies: [
+          (m) => `「${m[1]}」と「${m[2]}」が余っているのですね。炒め物と煮物、今日の気分はどちらに近いですか？`,
+          (m) => `${m[1]}と${m[2]}の組み合わせ、いいですね！和風・洋風・中華だとどの味付けが良さそうですか？`
+        ]
+      },
+      {
+        pattern: /(.+)が余ってい(る|ます)/,
+        dishHint: (m) => `${m[1]}を使った美味しい家庭料理`,
+        replies: [
+          (m) => `「${m[1]}」が余っているのですね。他に冷蔵庫にある食材はありますか？`,
+          (m) => `${m[1]}を使い切りたいのですね。メインのおかずにしたいですか、それとも副菜や汁物がいいですか？`
+        ]
+      },
+      {
+        pattern: /(.+)が食べた(い|いです)/,
+        dishHint: (m) => m[1],
+        replies: [
+          (m) => `「${m[1]}」が食べたい気分なのですね！お店のような味にしたいですか、それともお家ならではの優しい味にしますか？`,
+          (m) => `${m[1]}、いいですね。今すぐ作れそうな材料は揃っていますか？`
+        ]
+      },
+      {
+        pattern: /(しょっぱい|辛い|薄い|失敗|焦げ)/,
+        dishHint: null,
+        replies: [
+          (m) => `「${m[1]}」くなってしまったのですね。大丈夫、そこからリカバリーできることもありますよ。どんな料理を作っていましたか？`,
+          (m) => `味が${m[1]}と感じるのですね。お水や牛乳、はちみつ、あるいは卵を足してまろやかにする手もありますが、試せそうなものはありますか？`
+        ]
+      },
+      {
+        pattern: /(時短|簡単|忙しい|15分|10分)/,
+        dishHint: () => "15分で作れる簡単ワンパン家庭料理",
+        replies: [
+          (m) => `手早く作りたいのですね。フライパン一つで済む炒め物や、丼ものはいかがですか？`,
+          (m) => `時間がない時は無理しないのが一番ですね。今すぐ切らずに使える食材は何かありますか？`
+        ]
+      },
+      {
+        pattern: /(鶏肉|豚肉|牛肉|ひき肉|卵|キャベツ|にんじん|玉ねぎ|じゃがいも|豆腐)/,
+        dishHint: (m) => `${m[1]}を主役にした温かい家庭料理`,
+        replies: [
+          (m) => `「${m[1]}」を使うのですね。どんな食感や味付けに仕上げたいイメージがありますか？`,
+          (m) => `${m[1]}はアレンジが効いて便利ですよね。最近よく作るお気に入りの調理法はありますか？`
+        ]
+      }
+    ];
+
+    const defaultReplies = [
+      "なるほど、もう少し詳しく教えていただけますか？どんな食材や味付けを考えていますか？",
+      "それは気になりますね。今日の気分は「こってり」と「さっぱり」のどちらでしょうか？",
+      "お料理の相談、いつでもどうぞ。今キッチンにある材料を教えてもらえると、一緒に考えやすいです。"
+    ];
+
+    function getElizaResponse(input) {
+      for (const rule of rules) {
+        const match = input.match(rule.pattern);
+        if (match) {
+          const replyFn = rule.replies[Math.floor(Math.random() * rule.replies.length)];
+          return {
+            text: replyFn(match),
+            dishName: rule.dishHint ? rule.dishHint(match) : null
+          };
+        }
+      }
+      const fallback = defaultReplies[Math.floor(Math.random() * defaultReplies.length)];
+      return { text: fallback, dishName: null };
+    }
+
+    function addMessage(role, text, dishName = null) {
+      const row = document.createElement("div");
+      row.className = `message-row ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+
+      if (role === "bot" && dishName) {
+        const btn = document.createElement("button");
+        btn.className = "img-gen-btn";
+        btn.textContent = `📷 「${dishName}」の完成イメージを見る`;
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          btn.textContent = "完成イメージを作成中…";
+          generateDishImage(row, dishName, btn);
+        });
+        row.appendChild(btn);
+      }
+
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // ※外部APIキー不要でプレビュー動作させるため、ここではSVGの仮イラストではなく
+    // 実際の環境では Gemini API / 画像生成API 等に差し替えて使用できるフックになっています。
+    async function generateDishImage(row, dishName, btn) {
+      // プレースホルダー（SVGデータURIで温かい料理イメージカードを即座に表示）
+      // 実運用でAI画像生成APIを接続する場合は、ここをfetch()呼び出しに置き換えてください。
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+          <rect width="480" height="320" fill="#efe8da"/>
+          <circle cx="240" cy="155" r="95" fill="#fffdf9" stroke="#d8cbb8" stroke-width="6"/>
+          <circle cx="240" cy="155" r="70" fill="#e6a972"/>
+          <circle cx="215" cy="140" r="18" fill="#6b8068"/>
+          <circle cx="265" cy="145" r="15" fill="#c86d4b"/>
+          <circle cx="240" cy="175" r="16" fill="#f3d27a"/>
+          <text x="240" y="290" font-family="sans-serif" font-size="16" fill="#3e332a" text-anchor="middle">${dishName}</text>
+        </svg>`;
+      const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+      const card = document.createElement("div");
+      card.className = "dish-image-card";
+
+      const img = document.createElement("img");
+      img.src = dataUrl;
+      img.alt = dishName;
+      img.addEventListener("click", () => {
+        document.getElementById("modal-img").src = dataUrl;
+        document.getElementById("img-modal").classList.add("open");
+      });
+
+      const caption = document.createElement("div");
+      caption.className = "dish-image-caption";
+      const label = document.createElement("span");
+      label.textContent = dishName;
+      const dl = document.createElement("a");
+      dl.href = dataUrl;
+      dl.download = `${dishName}.svg`;
+      dl.textContent = "保存";
+
+      caption.appendChild(label);
+      caption.appendChild(dl);
+      card.appendChild(img);
+      card.appendChild(caption);
+
+      row.appendChild(card);
+      btn.remove();
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      addMessage("user", text);
+      userInput.value = "";
+      userInput.style.height = "auto";
+
+      setTimeout(() => {
+        const res = getElizaResponse(text);
+        addMessage("bot", res.text, res.dishName);
+      }, 450);
+    }
+
+    // イベントリスナー
+    sendBtn.addEventListener("click", sendMessage);
+
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendMessage();
+      }
     });
-    // 優先度が高い順。同じなら台本で先に書いた方
-    hits.sort((a, b) => (b.rule.priority || 0) - (a.rule.priority || 0) || a.order - b.order);
-    return hits;
-  }
 
-  // 入力文に対する返事を返す
-  respond(text) {
-    const hits = this.findMatches(text);
-    if (hits.length === 0) return this.fallback();
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        userInput.value = chip.textContent;
+        sendMessage();
+      });
+    });
 
-    const { rule, match } = hits[0];
-    const reply = this.pick(rule, rule.reply);
-    // 括弧で取り出した部分（なければマッチ全体）を {0} に差し込む
-    const captured = (match[1] ?? match[0]).trim();
-    return reply.split('{0}').join(captured || 'それ');
-  }
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      chatBox.innerHTML = "";
+      initGreeting();
+    });
 
-  // reply が配列なら、使うたびに次の返事へ進む
-  pick(key, reply) {
-    if (!Array.isArray(reply)) return reply;
-    const n = this.used.get(key) || 0;
-    this.used.set(key, n + 1);
-    return reply[n % reply.length];
-  }
+    document.getElementById("about-btn").addEventListener("click", () => {
+      document.getElementById("about-modal").classList.add("open");
+    });
 
-  // どの規則にも当てはまらないときの返事
-  fallback() {
-    const list = this.script.fallbacks;
-    if (!list || list.length === 0) return 'そうなんですね。';
-    return list[this.fallbackCount++ % list.length];
-  }
-}
-</script>
-<script>
-// ============================================================
-//  画面まわり（チャット欄に吹き出しを足すだけ）
-// ============================================================
+    document.getElementById("close-about-btn").addEventListener("click", () => {
+      document.getElementById("about-modal").classList.remove("open");
+    });
 
-const eliza = new Eliza(SCRIPT);
-const $log = document.getElementById('log');
-const $form = document.getElementById('form');
-const $input = document.getElementById('inp');
+    document.getElementById("close-img-btn").addEventListener("click", () => {
+      document.getElementById("img-modal").classList.remove("open");
+    });
 
-document.title = SCRIPT.title;
-document.getElementById('title').textContent = SCRIPT.title;
-$input.placeholder = SCRIPT.placeholder || '';
+    function initGreeting() {
+      addMessage("bot", "こんにちは、Kitchen Elizaです。今日はどんなお料理の相談でしょうか？余っている食材や、食べたいものがあれば教えてくださいね。");
+    }
 
-// 吹き出しを1つ足す。who は 'me'（自分）か 'bot'（イライザ）
-function addMessage(who, text) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + who;
-  const name = document.createElement('span');
-  name.className = 'who';
-  name.textContent = who === 'me' ? 'あなた' : 'イライザ';
-  div.append(name, text);            // textContent 相当なので HTML は解釈されない
-  $log.appendChild(div);
-  $log.scrollTop = $log.scrollHeight;
-}
-
-function start() {
-  $log.innerHTML = '';
-  eliza.reset();
-  addMessage('bot', SCRIPT.greeting);
-}
-
-$form.addEventListener('submit', e => {
-  e.preventDefault();
-  const text = $input.value.trim();
-  if (!text) return;
-  $input.value = '';
-  addMessage('me', text);
-  addMessage('bot', eliza.respond(text));
-});
-
-document.getElementById('resetBtn').addEventListener('click', start);
-start();
-</script>
+    initGreeting();
+  </script>
 </body>
 </html>
