@@ -348,7 +348,7 @@
         外部APIやAPIキーを一切使わず、ブラウザ上のHTML/CSS/JSだけで完結しているため、完全無料でGitHub Pagesなどにそのまま公開できます。
       </p>
       <p style="font-size: 0.82rem; color: var(--text-muted);">
-        ※<code>image/</code> フォルダに <code>curry.jpg</code> などの画像を置くと、プレースホルダーの代わりに本物の写真が自動で表示されます。
+        ※<code>images/</code> フォルダに <code>curry.jpg</code> などの画像を置くと、プレースホルダーの代わりに本物の写真が自動で表示されます。
       </p>
       <div style="text-align: right;">
         <button class="icon-btn" id="close-about-btn">閉じる</button>
@@ -375,13 +375,13 @@
     // GitHubリポジトリの images/ フォルダに画像を置くと自動で読み込まれます。
     // 画像がない場合は、下の絵文字と背景色を使ったおしゃれなプレースホルダーが表示されます。
     const dishCatalog = [
-      { key: /カレー/, name: "カレーライス", emoji: "🍛", bg: "#f4e1c1", src: "./images/curry.jpg" },
+      { key: /カレー/, name: "カレーライス", emoji: "🍛", bg: "#f4e1c1", src: "./images/curry.png" },
       { key: /パスタ|スパゲッティ/, name: "パスタ", emoji: "🍝", bg: "#f5dcd0", src: "./images/pasta.jpg" },
       { key: /ラーメン/, name: "ラーメン", emoji: "🍜", bg: "#f2e5d0", src: "./images/ramen.jpg" },
       { key: /スープ|味噌汁|みそ汁/, name: "温かい汁物", emoji: "🥣", bg: "#e6ebe0", src: "./images/soup.jpg" },
       { key: /サラダ/, name: "フレッシュサラダ", emoji: "🥗", bg: "#e1eddb", src: "./images/salad.jpg" },
       { key: /炒飯|チャーハン|オムライス|丼/, name: "ご飯もの・丼", emoji: "🍚", bg: "#f3e8c8", src: "./images/rice_bowl.jpg" },
-      { key: /鶏肉.*キャベツ|キャベツ.*鶏肉/, name: "鶏肉とキャベツの炒め物", emoji: "🍳", bg: "#e8ebd8", src: "./images/chicken_cabbage.jpg" },
+      { key: /鶏肉.*キャベツ|キャベツ.*鶏肉/, name: "鶏肉とキャベツの炒め物", emoji: "🍳", bg: "#e8ebd8", src: "./images/chicken_cabbage.png" },
       { key: /鶏肉|チキン|唐揚げ/, name: "鶏肉料理", emoji: "🍗", bg: "#f2dfc4", src: "./images/chicken.jpg" },
       { key: /豚肉|とんかつ|生姜焼き/, name: "豚肉料理", emoji: "🥩", bg: "#f0d8ce", src: "./images/pork.jpg" },
       { key: /卵|たまご/, name: "卵料理", emoji: "🥚", bg: "#f8ecc2", src: "./images/egg.jpg" },
